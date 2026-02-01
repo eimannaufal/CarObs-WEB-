@@ -67,7 +67,7 @@
             position: relative;
         }
 
-        /* Animated grid background */
+        /* Static grid background */
         body::before {
             content: '';
             position: fixed;
@@ -76,13 +76,12 @@
             right: 0;
             bottom: 0;
             background-image:
-                linear-gradient(rgba(255, 46, 147, 0.1) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255, 46, 147, 0.1) 1px, transparent 1px);
+                linear-gradient(rgba(255, 46, 147, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 46, 147, 0.05) 1px, transparent 1px);
             background-size: 60px 60px;
             background-position: center center;
             transform: perspective(500px) rotateX(60deg) translateY(-100px) scale(2);
             transform-origin: center center;
-            animation: gridMove 20s linear infinite;
             pointer-events: none;
             z-index: 0;
         }
@@ -470,7 +469,6 @@
             filter: grayscale(0%);
             opacity: 1;
             transition: all var(--transition-normal);
-            animation: heartbeat 1s ease-in-out infinite;
         }
 
         @keyframes heartbeat {
@@ -1622,7 +1620,6 @@
                     }
                 }
                 document.getElementById('gameMessage').textContent = message;
-                document.getElementById('gameMessage').classList.add('encouraging');
             }
 
             update() {
@@ -1638,8 +1635,6 @@
                 if (this.roadOffset >= 80) {
                     this.roadOffset = 0;
                 }
-
-                this.sunsetOffset += 0.5;
 
                 this.player.update(this.keys, roadLeft, roadRight);
 
@@ -1748,23 +1743,21 @@
             draw() {
                 ctx.save();
 
-                // Neon sunset sky gradient
-                this.sunsetOffset = (this.sunsetOffset || 0) + 0.5;
+                // Static neon sunset sky gradient
                 const skyGradient = ctx.createLinearGradient(0, 0, 0, CONFIG.CANVAS_HEIGHT);
-                const sunsetShift = Math.sin(this.sunsetOffset * 0.01) * 0.1;
 
                 skyGradient.addColorStop(0, `rgba(13, 2, 33, 1)`);
                 skyGradient.addColorStop(0.3, `rgba(26, 5, 51, 1)`);
-                skyGradient.addColorStop(0.5 + sunsetShift, `rgba(185, 103, 255, 0.6)`);
-                skyGradient.addColorStop(0.7 + sunsetShift, `rgba(255, 46, 147, 0.5)`);
-                skyGradient.addColorStop(0.85 + sunsetShift, `rgba(255, 107, 53, 0.4)`);
+                skyGradient.addColorStop(0.5, `rgba(185, 103, 255, 0.6)`);
+                skyGradient.addColorStop(0.7, `rgba(255, 46, 147, 0.5)`);
+                skyGradient.addColorStop(0.85, `rgba(255, 107, 53, 0.4)`);
                 skyGradient.addColorStop(1, `rgba(255, 228, 0, 0.3)`);
 
                 ctx.fillStyle = skyGradient;
                 ctx.fillRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
 
                 // Animated sun with glow
-                const sunY = 100 + Math.sin(this.sunsetOffset * 0.005) * 10;
+                const sunY = 100;
                 const sunGradient = ctx.createRadialGradient(CONFIG.CANVAS_WIDTH / 2, sunY, 0, CONFIG.CANVAS_WIDTH / 2, sunY, 60);
                 sunGradient.addColorStop(0, 'rgba(255, 228, 0, 0.8)');
                 sunGradient.addColorStop(0.3, 'rgba(255, 107, 53, 0.5)');
@@ -1798,34 +1791,40 @@
                 ctx.fillStyle = roadGradient;
                 ctx.fillRect(roadLeft, 0, CONFIG.ROAD_WIDTH, CONFIG.CANVAS_HEIGHT);
 
-                // Road wear marks
+                // Static road wear marks - fixed positions, no animation
                 ctx.strokeStyle = 'rgba(0, 245, 255, 0.05)';
                 ctx.lineWidth = 2;
-                for (let i = 0; i < 8; i++) {
-                    const y = (this.roadOffset * 0.5 + i * 80) % (CONFIG.CANVAS_HEIGHT + 40) - 20;
+                const wearMarks = [
+                    { y: 80, leftX1: roadLeft + 15, leftX2: roadLeft + 50, rightX1: roadRight - 15, rightX2: roadRight - 50 },
+                    { y: 160, leftX1: roadLeft + 27, leftX2: roadLeft + 58, rightX1: roadRight - 27, rightX2: roadRight - 58 },
+                    { y: 240, leftX1: roadLeft + 15, leftX2: roadLeft + 50, rightX1: roadRight - 15, rightX2: roadRight - 50 },
+                    { y: 320, leftX1: roadLeft + 27, leftX2: roadLeft + 58, rightX1: roadRight - 27, rightX2: roadRight - 58 },
+                    { y: 400, leftX1: roadLeft + 15, leftX2: roadLeft + 50, rightX1: roadRight - 15, rightX2: roadRight - 50 },
+                    { y: 480, leftX1: roadLeft + 27, leftX2: roadLeft + 58, rightX1: roadRight - 27, rightX2: roadRight - 58 },
+                ];
+                for (const mark of wearMarks) {
                     ctx.beginPath();
-                    ctx.moveTo(roadLeft + 15, y);
-                    ctx.lineTo(roadLeft + 50, y + 15);
+                    ctx.moveTo(mark.leftX1, mark.y);
+                    ctx.lineTo(mark.leftX2, mark.y + 15);
                     ctx.stroke();
                     ctx.beginPath();
-                    ctx.moveTo(roadRight - 15, y);
-                    ctx.lineTo(roadRight - 50, y + 15);
+                    ctx.moveTo(mark.rightX1, mark.y);
+                    ctx.lineTo(mark.rightX2, mark.y + 15);
                     ctx.stroke();
                 }
 
-                // Neon road edges
+                // Static neon road edges - no animation
                 const curbColors = [COLORS.hotPink, COLORS.electricCyan];
                 const curbSize = 8;
-                for (let y = -curbSize * 2; y < CONFIG.CANVAS_HEIGHT; y += curbSize * 2) {
-                    const offset = (y + this.roadOffset) % (curbSize * 4);
-                    const colorIndex = Math.floor((offset + this.roadOffset) / (curbSize * 2)) % 2;
+                for (let y = 0; y < CONFIG.CANVAS_HEIGHT; y += curbSize * 2) {
+                    const colorIndex = Math.floor(y / (curbSize * 2)) % 2;
 
                     ctx.save();
                     ctx.shadowBlur = 8;
                     ctx.shadowColor = curbColors[colorIndex];
                     ctx.fillStyle = curbColors[colorIndex];
-                    ctx.fillRect(roadLeft - curbSize, y + offset, curbSize, curbSize);
-                    ctx.fillRect(roadRight, y + offset, curbSize, curbSize);
+                    ctx.fillRect(roadLeft - curbSize, y, curbSize, curbSize);
+                    ctx.fillRect(roadRight, y, curbSize, curbSize);
                     ctx.restore();
                 }
 
@@ -1877,41 +1876,52 @@
             }
 
             drawGrass(ctx, x, y, width, height) {
-                const colors = [COLORS.neonPurple + '40', COLORS.bgViolet, COLORS.bgMagenta, COLORS.neonPurple + '30'];
-                const stripeHeight = 8;
+                // Static gradient grass - no animation
+                const gradient = ctx.createLinearGradient(x, 0, x + width, 0);
+                gradient.addColorStop(0, COLORS.neonPurple + '40');
+                gradient.addColorStop(0.5, COLORS.bgViolet);
+                gradient.addColorStop(1, COLORS.neonPurple + '40');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(x, y, width, height);
 
-                for (let i = 0; i < height; i += stripeHeight) {
-                    const colorIndex = (Math.floor(i / stripeHeight) + Math.floor(this.roadOffset / 10)) % colors.length;
-                    ctx.fillStyle = colors[colorIndex];
-                    ctx.fillRect(x, y + i, width, stripeHeight);
-                }
-
-                ctx.strokeStyle = 'rgba(0, 245, 255, 0.1)';
+                // Static grass pattern - no animation
+                ctx.strokeStyle = 'rgba(0, 245, 255, 0.08)';
                 ctx.lineWidth = 1;
-                for (let i = 0; i < 20; i++) {
-                    const gx = x + Math.random() * width;
-                    const gy = y + Math.random() * height;
-                    ctx.beginPath();
-                    ctx.moveTo(gx, gy);
-                    ctx.lineTo(gx + (Math.random() - 0.5) * 8, gy - 5 - Math.random() * 5);
-                    ctx.stroke();
+                const grassSpacing = 15;
+                for (let gy = y + 5; gy < y + height; gy += grassSpacing) {
+                    for (let gx = x + 8; gx < x + width - 8; gx += grassSpacing) {
+                        // Use deterministic positions based on coordinates
+                        const offset = ((gx + gy) % 5) - 2;
+                        ctx.beginPath();
+                        ctx.moveTo(gx, gy);
+                        ctx.lineTo(gx + offset, gy - 4 - ((gx % 3)));
+                        ctx.stroke();
+                    }
                 }
             }
 
             drawTrees(ctx, roadLeft, roadRight) {
-                const treeSpacing = 120;
-                const treeOffset = this.roadOffset * 0.3;
+                // Static trees - fixed positions, no movement
+                const leftTrees = [
+                    { x: 25, y: 80, scale: 0.9 },
+                    { x: 50, y: 200, scale: 0.85 },
+                    { x: 20, y: 350, scale: 0.95 },
+                    { x: 55, y: 480, scale: 0.8 },
+                ];
 
-                for (let i = 0; i < 6; i++) {
-                    const y = (i * treeSpacing - treeOffset) % (CONFIG.CANVAS_HEIGHT + 60) - 30;
-                    const x = 25 + (i * 37) % (roadLeft - 40);
-                    this.drawTree(ctx, x, y, 0.8 + Math.sin(i) * 0.2);
+                const rightTrees = [
+                    { x: roadRight + 25, y: 120, scale: 0.85 },
+                    { x: roadRight + 50, y: 250, scale: 0.9 },
+                    { x: roadRight + 20, y: 380, scale: 0.8 },
+                    { x: roadRight + 55, y: 520, scale: 0.85 },
+                ];
+
+                for (const tree of leftTrees) {
+                    this.drawTree(ctx, tree.x, tree.y, tree.scale);
                 }
 
-                for (let i = 0; i < 6; i++) {
-                    const y = (i * treeSpacing - treeOffset + 60) % (CONFIG.CANVAS_HEIGHT + 60) - 30;
-                    const x = roadRight + 20 + (i * 43) % (roadLeft - 40);
-                    this.drawTree(ctx, x, y, 0.7 + Math.cos(i) * 0.25);
+                for (const tree of rightTrees) {
+                    this.drawTree(ctx, tree.x, tree.y, tree.scale);
                 }
             }
 
@@ -1947,6 +1957,7 @@
             }
 
             drawClouds(ctx) {
+                // Static clouds - fixed positions, no movement
                 const clouds = [
                     { x: 50, y: 40, scale: 1 },
                     { x: 200, y: 60, scale: 0.7 },
@@ -1954,10 +1965,8 @@
                     { x: 380, y: 80, scale: 0.6 }
                 ];
 
-                const cloudOffset = this.roadOffset * 0.1;
-
                 for (const cloud of clouds) {
-                    const cx = (cloud.x + cloudOffset) % (CONFIG.CANVAS_WIDTH + 100) - 50;
+                    const cx = cloud.x;
                     const cy = cloud.y;
                     const s = cloud.scale;
 
