@@ -1,0 +1,2022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Road Racer - Dodge the Obstacles!</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;800;900&family=Rajdhani:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Primary Colors */
+            --color-hot-pink: #FF2E93;
+            --color-electric-cyan: #00F5FF;
+            --color-sunset-orange: #FF6B35;
+            --color-neon-purple: #B967FF;
+            --color-bright-yellow: #FFE400;
+
+            /* Background Colors */
+            --color-bg-dark: #0D0221;
+            --color-bg-violet: #1a0533;
+            --color-bg-magenta: #2d0a3d;
+
+            /* Accent Colors */
+            --color-glass-bg: rgba(255, 255, 255, 0.08);
+            --color-glass-border: rgba(255, 255, 255, 0.15);
+            --color-text-primary: #ffffff;
+            --color-text-secondary: rgba(255, 255, 255, 0.7);
+            --color-text-muted: rgba(255, 255, 255, 0.5);
+
+            /* Spacing */
+            --space-xs: 4px;
+            --space-sm: 8px;
+            --space-md: 16px;
+            --space-lg: 24px;
+            --space-xl: 32px;
+            --space-2xl: 48px;
+
+            /* Border Radius */
+            --radius-sm: 8px;
+            --radius-md: 16px;
+            --radius-lg: 24px;
+            --radius-pill: 50px;
+            --radius-circle: 50%;
+
+            /* Transitions */
+            --transition-fast: 150ms ease;
+            --transition-normal: 250ms ease;
+            --transition-slow: 400ms ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Rajdhani', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--color-bg-dark) 0%, var(--color-bg-violet) 50%, var(--color-bg-magenta) 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            touch-action: none;
+            position: relative;
+        }
+
+        /* Animated grid background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image:
+                linear-gradient(rgba(255, 46, 147, 0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 46, 147, 0.1) 1px, transparent 1px);
+            background-size: 60px 60px;
+            background-position: center center;
+            transform: perspective(500px) rotateX(60deg) translateY(-100px) scale(2);
+            transform-origin: center center;
+            animation: gridMove 20s linear infinite;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        @keyframes gridMove {
+            0% { background-position: center 0; }
+            100% { background-position: center 60px; }
+        }
+
+        /* Noise texture overlay */
+        body::after {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+            opacity: 0.03;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Ambient glow orbs */
+        .ambient-glow {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.4;
+            pointer-events: none;
+            z-index: 0;
+            animation: floatGlow 8s ease-in-out infinite;
+        }
+
+        .ambient-glow-1 {
+            width: 400px;
+            height: 400px;
+            background: var(--color-hot-pink);
+            top: -100px;
+            left: -100px;
+            animation-delay: 0s;
+        }
+
+        .ambient-glow-2 {
+            width: 350px;
+            height: 350px;
+            background: var(--color-electric-cyan);
+            bottom: -100px;
+            right: -100px;
+            animation-delay: -4s;
+        }
+
+        .ambient-glow-3 {
+            width: 300px;
+            height: 300px;
+            background: var(--color-neon-purple);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation-delay: -2s;
+        }
+
+        @keyframes floatGlow {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -30px) scale(1.1); }
+            66% { transform: translate(-20px, 20px) scale(0.9); }
+        }
+
+        #gameContainer {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 2;
+        }
+
+        #canvas {
+            border-radius: var(--radius-md);
+            box-shadow:
+                0 0 0 1px var(--color-glass-border),
+                0 20px 60px rgba(0, 0, 0, 0.6),
+                0 0 100px rgba(255, 46, 147, 0.2);
+            max-width: 100vw;
+            max-height: 80vh;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Animated border around canvas */
+        #canvas::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, var(--color-hot-pink), var(--color-electric-cyan), var(--color-neon-purple), var(--color-sunset-orange));
+            background-size: 300% 300%;
+            border-radius: var(--radius-md);
+            z-index: -1;
+            animation: borderGlow 4s ease infinite;
+        }
+
+        @keyframes borderGlow {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(13, 2, 33, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: var(--radius-md);
+            z-index: 10;
+            transition: opacity var(--transition-normal), visibility var(--transition-normal);
+        }
+
+        .overlay.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        /* Start Screen */
+        .overlay h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: 3rem;
+            margin-bottom: var(--space-md);
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            background: linear-gradient(135deg, var(--color-hot-pink), var(--color-electric-cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: none;
+            position: relative;
+            animation: titleGlow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes titleGlow {
+            0% { filter: drop-shadow(0 0 20px rgba(255, 46, 147, 0.5)); }
+            100% { filter: drop-shadow(0 0 40px rgba(0, 245, 255, 0.7)); }
+        }
+
+        /* Neon text effect */
+        .neon-text {
+            position: relative;
+        }
+
+        .neon-text::before,
+        .neon-text::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .neon-text::before {
+            color: var(--color-hot-pink);
+            text-shadow:
+                0 0 10px var(--color-hot-pink),
+                0 0 20px var(--color-hot-pink),
+                0 0 40px var(--color-hot-pink);
+            animation: neonFlicker 3s linear infinite;
+        }
+
+        .overlay h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 2rem;
+            margin-bottom: var(--space-lg);
+            color: var(--color-bright-yellow);
+            text-shadow: 0 0 20px rgba(255, 228, 0, 0.5);
+        }
+
+        @keyframes neonFlicker {
+            0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { opacity: 1; }
+            20%, 24%, 55% { opacity: 0.5; }
+        }
+
+        .overlay p {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 500;
+            margin-bottom: var(--space-sm);
+            text-align: center;
+            max-width: 80%;
+            color: var(--color-text-secondary);
+        }
+
+        .overlay .score-display {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin: var(--space-lg) 0;
+            color: var(--color-text-primary);
+            text-shadow: 0 0 20px rgba(0, 245, 255, 0.5);
+        }
+
+        .overlay .score-value {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 1.4rem;
+            color: var(--color-electric-cyan);
+        }
+
+        .overlay .high-score {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1.3rem;
+            margin-bottom: var(--space-md);
+            color: var(--color-bright-yellow);
+        }
+
+        .overlay .message {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.3rem;
+            margin: var(--space-lg) 0;
+            font-weight: 600;
+            color: var(--color-electric-cyan);
+            text-shadow: 0 0 20px rgba(0, 245, 255, 0.5);
+        }
+
+        /* Glassmorphic card style */
+        .glass-card {
+            background: var(--color-glass-bg);
+            border: 1px solid var(--color-glass-border);
+            border-radius: var(--radius-lg);
+            padding: var(--space-lg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            margin: var(--space-md) 0;
+        }
+
+        .controls-info {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: var(--space-lg) var(--space-xl);
+            border-radius: var(--radius-md);
+            margin: var(--space-lg) 0;
+        }
+
+        .controls-info p {
+            font-size: 1rem;
+            margin: var(--space-sm) 0;
+            color: var(--color-text-secondary);
+        }
+
+        .controls-info kbd {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-family: 'Orbitron', monospace;
+            font-size: 0.85rem;
+            color: var(--color-electric-cyan);
+            border: 1px solid rgba(0, 245, 255, 0.3);
+        }
+
+        /* Neon Arcade Button */
+        button {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--color-text-primary);
+            background: linear-gradient(145deg, #1a0533, #2d0a3d);
+            border: 2px solid;
+            border-image: linear-gradient(145deg, var(--color-hot-pink), var(--color-electric-cyan)) 1;
+            padding: var(--space-md) var(--space-xl);
+            border-radius: var(--radius-pill);
+            cursor: pointer;
+            margin: var(--space-sm);
+            transition: all var(--transition-normal);
+            position: relative;
+            overflow: hidden;
+            box-shadow:
+                0 0 20px rgba(255, 46, 147, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+
+        button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow:
+                0 0 30px rgba(255, 46, 147, 0.5),
+                0 0 60px rgba(0, 245, 255, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+
+        button:hover::before {
+            left: 100%;
+        }
+
+        button:active {
+            transform: translateY(0);
+            box-shadow:
+                0 0 15px rgba(255, 46, 147, 0.4),
+                inset 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        button.secondary {
+            background: linear-gradient(145deg, #0d0221, #1a0533);
+            border: 2px solid var(--color-neon-purple);
+        }
+
+        button.secondary:hover {
+            box-shadow:
+                0 0 30px rgba(185, 103, 255, 0.5),
+                0 0 60px rgba(185, 103, 255, 0.3);
+        }
+
+        /* HUD - Pill shaped indicators */
+        #hud {
+            position: absolute;
+            top: var(--space-md);
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 var(--space-md);
+            pointer-events: none;
+            z-index: 5;
+            gap: var(--space-sm);
+        }
+
+        .hud-item {
+            background: rgba(13, 2, 33, 0.8);
+            border: 2px solid;
+            border-image: linear-gradient(145deg, var(--color-hot-pink), var(--color-electric-cyan)) 1;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            color: var(--color-text-primary);
+            padding: var(--space-sm) var(--space-md);
+            border-radius: var(--radius-pill);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            box-shadow: 0 0 20px rgba(255, 46, 147, 0.3);
+        }
+
+        .hud-item .hud-label {
+            color: var(--color-text-muted);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .hud-item .hud-value {
+            color: var(--color-electric-cyan);
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.9rem;
+            margin-left: var(--space-xs);
+        }
+
+        .hud-item.lives {
+            display: flex;
+            gap: var(--space-xs);
+            align-items: center;
+        }
+
+        .life-icon {
+            color: #ff2e63;
+            font-size: 1.2rem;
+            filter: grayscale(0%);
+            opacity: 1;
+            transition: all var(--transition-normal);
+            animation: heartbeat 1s ease-in-out infinite;
+        }
+
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .life-icon.lost {
+            filter: grayscale(100%) brightness(0.3);
+            opacity: 0.3;
+            animation: none;
+        }
+
+        #pauseBtn, #muteBtn {
+            position: absolute;
+            bottom: var(--space-md);
+            padding: var(--space-sm) var(--space-md);
+            font-size: 0.8rem;
+            pointer-events: auto;
+            z-index: 6;
+            background: rgba(13, 2, 33, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        #pauseBtn {
+            left: var(--space-md);
+        }
+
+        #muteBtn {
+            right: var(--space-md);
+        }
+
+        #touchZones {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            z-index: 4;
+        }
+
+        @media (hover: none) and (pointer: coarse) {
+            #touchZones {
+                display: flex;
+            }
+            .touch-zone {
+                flex: 1;
+                background: transparent;
+            }
+            .touch-zone:active {
+                background: rgba(255, 255, 255, 0.05);
+            }
+        }
+
+        /* Mobile touch controls */
+        #mobileControls {
+            position: absolute;
+            bottom: 60px;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 var(--space-lg);
+            pointer-events: none;
+            z-index: 6;
+        }
+
+        .touch-btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #1a0533, #2d0a3d);
+            color: var(--color-electric-cyan);
+            font-size: 2rem;
+            border: 2px solid var(--color-hot-pink);
+            pointer-events: auto;
+            display: none;
+            touch-action: manipulation;
+            cursor: pointer;
+            box-shadow:
+                0 0 20px rgba(255, 46, 147, 0.4),
+                inset 0 0 20px rgba(255, 46, 147, 0.1);
+        }
+
+        .touch-btn:active {
+            background: linear-gradient(145deg, #2d0a3d, #1a0533);
+            transform: scale(0.95);
+            box-shadow:
+                0 0 30px rgba(255, 46, 147, 0.6),
+                inset 0 0 30px rgba(255, 46, 147, 0.2);
+        }
+
+        @media (max-width: 768px), (hover: none), (pointer: coarse) {
+            .touch-btn {
+                display: block;
+            }
+        }
+
+        @media (max-width: 768px) {
+            #pauseBtn {
+                font-size: 1rem;
+                padding: var(--space-sm) var(--space-md);
+            }
+
+            .overlay h1 {
+                font-size: 2rem;
+                letter-spacing: 2px;
+            }
+
+            .overlay h2 {
+                font-size: 1.5rem;
+            }
+        }
+
+        /* Animations */
+        .encouraging {
+            animation: bounce 0.5s ease infinite alternate;
+        }
+
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-10px); }
+        }
+
+        .flash {
+            animation: flash 0.1s ease;
+        }
+
+        @keyframes flash {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Staggered entrance animations */
+        .stagger-in {
+            animation: staggerIn 0.6s ease forwards;
+            opacity: 0;
+        }
+
+        @keyframes staggerIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* Pause screen specific */
+        #pauseScreen {
+            background: rgba(13, 2, 33, 0.9);
+        }
+
+        #pauseScreen h2 {
+            color: var(--color-electric-cyan);
+        }
+
+        /* Screen shake effect */
+        .shake {
+            animation: shake 0.3s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px) rotate(-1deg); }
+            75% { transform: translateX(5px) rotate(1deg); }
+        }
+
+        /* Responsive canvas container */
+        @media (max-width: 480px) {
+            #gameContainer {
+                width: 100%;
+                padding: 0 var(--space-sm);
+            }
+
+            #canvas {
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Ambient glow effects -->
+    <div class="ambient-glow ambient-glow-1"></div>
+    <div class="ambient-glow ambient-glow-2"></div>
+    <div class="ambient-glow ambient-glow-3"></div>
+
+    <div id="gameContainer">
+        <canvas id="canvas"></canvas>
+
+        <!-- HUD -->
+        <div id="hud" class="hidden">
+            <div class="hud-item lives" id="livesDisplay">
+                <span class="life-icon">❤️</span>
+                <span class="life-icon">❤️</span>
+                <span class="life-icon">❤️</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Score</span>
+                <span class="hud-value" id="scoreDisplay">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Best</span>
+                <span class="hud-value" id="highScoreDisplay">0</span>
+            </div>
+        </div>
+
+        <!-- Touch zones for mobile -->
+        <div id="touchZones">
+            <div class="touch-zone" id="touchLeft"></div>
+            <div class="touch-zone" id="touchRight"></div>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="startScreen" class="overlay">
+            <h1 class="stagger-in" style="animation-delay: 0s;">Road Racer</h1>
+            <p class="stagger-in" style="animation-delay: 0.1s;">Dodge obstacles and survive as long as you can!</p>
+            <div class="controls-info stagger-in" style="animation-delay: 0.2s;">
+                <p><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> to change lanes</p>
+                <p><kbd>P</kbd> to pause</p>
+                <p>Tap ◀ ▶ buttons or swipe left/right on mobile</p>
+            </div>
+            <button class="stagger-in" id="startBtn" style="animation-delay: 0.3s;">Start Game</button>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="gameOverScreen" class="overlay hidden">
+            <h2 class="stagger-in" style="animation-delay: 0s;">Game Over!</h2>
+            <div class="score-display stagger-in" style="animation-delay: 0.1s;">
+                <span>Score: </span>
+                <span class="score-value" id="finalScore">0</span>
+            </div>
+            <div class="high-score stagger-in" style="animation-delay: 0.2s;">Best: <span id="finalHighScore">0</span></div>
+            <p class="message stagger-in" id="gameMessage" style="animation-delay: 0.3s;">Great effort! Try again!</p>
+            <button class="stagger-in" id="restartBtn" style="animation-delay: 0.4s;">Play Again</button>
+        </div>
+
+        <!-- Pause Screen -->
+        <div id="pauseScreen" class="overlay hidden">
+            <h2>Paused</h2>
+            <button id="resumeBtn">Resume</button>
+            <button class="secondary" id="quitBtn">Quit</button>
+        </div>
+
+        <!-- Buttons -->
+        <button id="pauseBtn">Pause (P)</button>
+        <button id="muteBtn">🔊 Sound</button>
+
+        <!-- Mobile touch buttons -->
+        <div id="mobileControls">
+            <button id="btnLeft" class="touch-btn">◀</button>
+            <button id="btnRight" class="touch-btn">▶</button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== GAME CONFIGURATION ====================
+        const CONFIG = {
+            CANVAS_WIDTH: 400,
+            CANVAS_HEIGHT: 600,
+            ROAD_WIDTH: 300,
+            LANE_COUNT: 3,
+            INITIAL_SPEED: 5,
+            MAX_SPEED: 12,
+            SPEED_INCREMENT: 500,
+            PLAYER_WIDTH: 40,
+            PLAYER_HEIGHT: 60,
+            PLAYER_SPEED: 8,
+            PLAYER_ACCELERATION: 0.8,
+            PLAYER_FRICTION: 0.85,
+            LIVES: 3,
+            INVINCIBILITY_TIME: 2000,
+            OBSTACLE_SPAWN_RATE: 60,
+            MIN_SPAWN_RATE: 25,
+            POINTS_PER_FRAME: 1,
+            CLOSE_CALL_BONUS: 50,
+            CLOSE_CALL_DISTANCE: 80,
+            ROAD_MARKING_SPEED: 10
+        };
+
+        // ==================== COLOR PALETTE (matching CSS) ====================
+        const COLORS = {
+            hotPink: '#FF2E93',
+            electricCyan: '#00F5FF',
+            sunsetOrange: '#FF6B35',
+            neonPurple: '#B967FF',
+            brightYellow: '#FFE400',
+            bgDark: '#0D0221',
+            bgViolet: '#1a0533',
+            bgMagenta: '#2d0a3d',
+            glassBg: 'rgba(255, 255, 255, 0.08)',
+            glassBorder: 'rgba(255, 255, 255, 0.15)'
+        };
+
+        // ==================== GAME STATE ====================
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = CONFIG.CANVAS_WIDTH;
+        canvas.height = CONFIG.CANVAS_HEIGHT;
+
+        // Audio context for sound effects
+        let audioContext = null;
+        let soundEnabled = true;
+
+        // ==================== SOUND SYSTEM ====================
+        function initAudio() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled || !audioContext) return;
+
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            switch(type) {
+                case 'hit':
+                    oscillator.frequency.setValueAtTime(200, audioContext.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(50, audioContext.currentTime + 0.3);
+                    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.3);
+                    break;
+                case 'score':
+                    oscillator.frequency.setValueAtTime(523, audioContext.currentTime);
+                    oscillator.frequency.setValueAtTime(659, audioContext.currentTime + 0.1);
+                    gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.2);
+                    break;
+                case 'bonus':
+                    oscillator.frequency.setValueAtTime(784, audioContext.currentTime);
+                    oscillator.frequency.setValueAtTime(988, audioContext.currentTime + 0.1);
+                    gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.15);
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.15);
+                    break;
+                case 'gameOver':
+                    oscillator.frequency.setValueAtTime(400, audioContext.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(100, audioContext.currentTime + 0.5);
+                    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.5);
+                    break;
+            }
+        }
+
+        // ==================== PARTICLE SYSTEM ====================
+        class Particle {
+            constructor(x, y, color, velocityX, velocityY, type = 'circle') {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.velocityX = velocityX;
+                this.velocityY = velocityY;
+                this.life = 1;
+                this.decay = 0.015 + Math.random() * 0.02;
+                this.size = 3 + Math.random() * 5;
+                this.type = type;
+                this.rotation = Math.random() * Math.PI * 2;
+                this.rotationSpeed = (Math.random() - 0.5) * 0.3;
+            }
+
+            update() {
+                this.x += this.velocityX;
+                this.y += this.velocityY;
+                this.velocityY += 0.1;
+                this.life -= this.decay;
+                this.size *= 0.97;
+                this.rotation += this.rotationSpeed;
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.globalAlpha = this.life;
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+
+                if (this.type === 'star') {
+                    this.drawStar(ctx, 0, 0, 5, this.size, this.size / 2);
+                } else if (this.type === 'spark') {
+                    ctx.fillStyle = this.color;
+                    ctx.shadowBlur = 10;
+                    ctx.shadowColor = this.color;
+                    ctx.beginPath();
+                    ctx.moveTo(0, -this.size * 1.5);
+                    ctx.lineTo(this.size * 0.3, -this.size * 0.3);
+                    ctx.lineTo(this.size * 1.5, 0);
+                    ctx.lineTo(this.size * 0.3, this.size * 0.3);
+                    ctx.lineTo(0, this.size * 1.5);
+                    ctx.lineTo(-this.size * 0.3, this.size * 0.3);
+                    ctx.lineTo(-this.size * 1.5, 0);
+                    ctx.lineTo(-this.size * 0.3, -this.size * 0.3);
+                    ctx.closePath();
+                    ctx.fill();
+                } else if (this.type === 'heart') {
+                    ctx.fillStyle = this.color;
+                    ctx.shadowBlur = 10;
+                    ctx.shadowColor = this.color;
+                    ctx.beginPath();
+                    ctx.moveTo(0, this.size * 0.3);
+                    ctx.bezierCurveTo(-this.size * 0.5, -this.size * 0.2, -this.size, 0.1, -this.size, this.size * 0.5);
+                    ctx.bezierCurveTo(-this.size, this.size * 0.9, -this.size * 0.5, this.size * 1.2, 0, this.size * 1.5);
+                    ctx.bezierCurveTo(this.size * 0.5, this.size * 1.2, this.size, this.size * 0.9, this.size, this.size * 0.5);
+                    ctx.bezierCurveTo(this.size, 0.1, this.size * 0.5, -this.size * 0.2, 0, this.size * 0.3);
+                    ctx.fill();
+                } else if (this.type === 'glow') {
+                    const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, this.size);
+                    gradient.addColorStop(0, this.color);
+                    gradient.addColorStop(0.5, this.color + '80');
+                    gradient.addColorStop(1, 'transparent');
+                    ctx.fillStyle = gradient;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.size, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    ctx.fillStyle = this.color;
+                    ctx.shadowBlur = 8;
+                    ctx.shadowColor = this.color;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+            }
+
+            drawStar(ctx, cx, cy, spikes, outerRadius, innerRadius) {
+                ctx.fillStyle = this.color;
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = this.color;
+                ctx.beginPath();
+                let rot = Math.PI / 2 * 3;
+                let x = cx;
+                let y = cy;
+                const step = Math.PI / spikes;
+
+                ctx.moveTo(cx, cy - outerRadius);
+                for (let i = 0; i < spikes; i++) {
+                    x = cx + Math.cos(rot) * outerRadius;
+                    y = cy + Math.sin(rot) * outerRadius;
+                    ctx.lineTo(x, y);
+                    rot += step;
+
+                    x = cx + Math.cos(rot) * innerRadius;
+                    y = cy + Math.sin(rot) * innerRadius;
+                    ctx.lineTo(x, y);
+                    rot += step;
+                }
+                ctx.lineTo(cx, cy - outerRadius);
+                ctx.closePath();
+                ctx.fill();
+            }
+        }
+
+        // ==================== PLAYER CAR (Neon Enhanced) ====================
+        class Player {
+            constructor() {
+                this.width = CONFIG.PLAYER_WIDTH;
+                this.height = CONFIG.PLAYER_HEIGHT;
+                this.y = CONFIG.CANVAS_HEIGHT - this.height - 30;
+                this.currentLane = 1;
+                this.targetX = 0;
+                this.x = 0;
+                this.lives = CONFIG.LIVES;
+                this.invincible = false;
+                this.invincibilityTimer = 0;
+                this.blinkTimer = 0;
+                this.trail = [];
+                this.glowIntensity = 0;
+            }
+
+            update(keys, roadLeft, roadRight) {
+                const laneWidth = CONFIG.ROAD_WIDTH / CONFIG.LANE_COUNT;
+
+                const laneCenterX = roadLeft + (this.currentLane * laneWidth) + (laneWidth / 2);
+                this.targetX = laneCenterX - (this.width / 2);
+
+                if (this.x === 0) {
+                    this.x = this.targetX;
+                }
+
+                this.x += (this.targetX - this.x) * 0.2;
+
+                // Pulsing glow effect
+                this.glowIntensity = 0.5 + Math.sin(Date.now() / 300) * 0.3;
+
+                if (this.invincible) {
+                    this.invincibilityTimer -= 16.67;
+                    this.blinkTimer += 0.2;
+                    if (this.invincibilityTimer <= 0) {
+                        this.invincible = false;
+                        this.blinkTimer = 0;
+                    }
+                }
+
+                this.trail.unshift({ x: this.x + this.width / 2, y: this.y + this.height });
+                if (this.trail.length > 10) {
+                    this.trail.pop();
+                }
+            }
+
+            moveLeft() {
+                if (this.currentLane > 0) {
+                    this.currentLane--;
+                }
+            }
+
+            moveRight() {
+                if (this.currentLane < CONFIG.LANE_COUNT - 1) {
+                    this.currentLane++;
+                }
+            }
+
+            draw(ctx) {
+                // Enhanced neon trail
+                for (let i = 0; i < this.trail.length; i++) {
+                    const alpha = (1 - i / this.trail.length) * 0.5;
+                    const size = (1 - i / this.trail.length) * 6;
+
+                    ctx.save();
+                    ctx.shadowBlur = 20;
+                    ctx.shadowColor = COLORS.electricCyan;
+                    ctx.fillStyle = `rgba(0, 245, 255, ${alpha})`;
+                    ctx.beginPath();
+                    ctx.arc(this.trail[i].x, this.trail[i].y, size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                if (this.invincible && Math.sin(this.blinkTimer) < 0) {
+                    return;
+                }
+
+                // Neon glow shadow
+                ctx.save();
+                ctx.shadowBlur = 25;
+                ctx.shadowColor = COLORS.electricCyan;
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+                ctx.beginPath();
+                ctx.ellipse(this.x + this.width / 2, this.y + this.height + 2, this.width / 2 + 3, 8, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                // Car body with gradient and neon trim
+                const bodyGradient = ctx.createLinearGradient(this.x, this.y, this.x + this.width, this.y);
+                bodyGradient.addColorStop(0, '#1a0533');
+                bodyGradient.addColorStop(0.5, '#2d0a3d');
+                bodyGradient.addColorStop(1, '#1a0533');
+
+                ctx.fillStyle = bodyGradient;
+                this.roundRect(ctx, this.x, this.y + 8, this.width, this.height - 8, 6);
+                ctx.fill();
+
+                // Neon trim lines
+                ctx.save();
+                ctx.strokeStyle = COLORS.electricCyan;
+                ctx.lineWidth = 2;
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = COLORS.electricCyan;
+                this.roundRect(ctx, this.x, this.y + 8, this.width, this.height - 8, 6);
+                ctx.stroke();
+                ctx.restore();
+
+                // Curved roof
+                ctx.fillStyle = '#0D0221';
+                ctx.beginPath();
+                ctx.moveTo(this.x + 5, this.y + 12);
+                ctx.quadraticCurveTo(this.x + this.width / 2, this.y - 2, this.x + this.width - 5, this.y + 12);
+                ctx.lineTo(this.x + this.width - 5, this.y + 28);
+                ctx.quadraticCurveTo(this.x + this.width / 2, this.y + 18, this.x + 5, this.y + 28);
+                ctx.closePath();
+                ctx.fill();
+
+                // Roof neon accent
+                ctx.save();
+                ctx.strokeStyle = COLORS.hotPink;
+                ctx.lineWidth = 1.5;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = COLORS.hotPink;
+                ctx.beginPath();
+                ctx.moveTo(this.x + 5, this.y + 12);
+                ctx.quadraticCurveTo(this.x + this.width / 2, this.y - 2, this.x + this.width - 5, this.y + 12);
+                ctx.stroke();
+                ctx.restore();
+
+                // Windshield with reflection
+                const wsGradient = ctx.createLinearGradient(this.x, this.y, this.x + this.width, this.y);
+                wsGradient.addColorStop(0, 'rgba(0, 245, 255, 0.3)');
+                wsGradient.addColorStop(0.5, 'rgba(0, 245, 255, 0.1)');
+                wsGradient.addColorStop(1, 'rgba(0, 245, 255, 0.3)');
+
+                ctx.fillStyle = wsGradient;
+                ctx.beginPath();
+                ctx.moveTo(this.x + 8, this.y + 15);
+                ctx.quadraticCurveTo(this.x + this.width / 2, this.y + 8, this.x + this.width - 8, this.y + 15);
+                ctx.lineTo(this.x + this.width - 8, this.y + 26);
+                ctx.quadraticCurveTo(this.x + this.width / 2, this.y + 20, this.x + 8, this.y + 26);
+                ctx.closePath();
+                ctx.fill();
+
+                // Rear window
+                ctx.fillStyle = 'rgba(185, 103, 255, 0.3)';
+                ctx.beginPath();
+                ctx.moveTo(this.x + 8, this.y + 32);
+                ctx.lineTo(this.x + this.width - 8, this.y + 32);
+                ctx.lineTo(this.x + this.width - 8, this.y + 42);
+                ctx.lineTo(this.x + 8, this.y + 42);
+                ctx.closePath();
+                ctx.fill();
+
+                // Neon racing stripe
+                ctx.save();
+                ctx.strokeStyle = COLORS.hotPink;
+                ctx.lineWidth = 3;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = COLORS.hotPink;
+                ctx.beginPath();
+                ctx.moveTo(this.x + this.width / 2, this.y + 10);
+                ctx.lineTo(this.x + this.width / 2, this.y + this.height - 5);
+                ctx.stroke();
+                ctx.restore();
+
+                // Wheels with neon rims
+                this.drawWheel(ctx, this.x + 2, this.y + 12);
+                this.drawWheel(ctx, this.x + this.width - 2, this.y + 12);
+                this.drawWheel(ctx, this.x + 2, this.y + this.height - 15);
+                this.drawWheel(ctx, this.x + this.width - 2, this.y + this.height - 15);
+
+                // Headlight glow effect
+                ctx.save();
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = COLORS.brightYellow;
+
+                const headlightGradient = ctx.createRadialGradient(this.x + 8, this.y + 6, 0, this.x + 8, this.y + 6, 10);
+                headlightGradient.addColorStop(0, '#fff');
+                headlightGradient.addColorStop(0.3, COLORS.brightYellow);
+                headlightGradient.addColorStop(1, 'transparent');
+                ctx.fillStyle = headlightGradient;
+
+                ctx.beginPath();
+                ctx.arc(this.x + 8, this.y + 6, 5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.arc(this.x + this.width - 8, this.y + 6, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                // Taillights with neon glow
+                ctx.save();
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = COLORS.sunsetOrange;
+                ctx.fillStyle = COLORS.sunsetOrange;
+                ctx.fillRect(this.x + 5, this.y + this.height - 6, 10, 4);
+                ctx.fillRect(this.x + this.width - 15, this.y + this.height - 6, 10, 4);
+                ctx.restore();
+            }
+
+            roundRect(ctx, x, y, width, height, radius) {
+                ctx.beginPath();
+                ctx.moveTo(x + radius, y);
+                ctx.lineTo(x + width - radius, y);
+                ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+                ctx.lineTo(x + width, y + height - radius);
+                ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+                ctx.lineTo(x + radius, y + height);
+                ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+                ctx.lineTo(x, y + radius);
+                ctx.quadraticCurveTo(x, y, x + radius, y);
+                ctx.closePath();
+            }
+
+            drawWheel(ctx, x, y) {
+                ctx.save();
+                ctx.shadowBlur = 8;
+                ctx.shadowColor = COLORS.electricCyan;
+
+                ctx.fillStyle = '#0D0221';
+                ctx.beginPath();
+                ctx.arc(x, y, 7, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = COLORS.electricCyan;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.arc(x, y, 5, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.fillStyle = COLORS.electricCyan;
+                ctx.beginPath();
+                ctx.arc(x, y, 3, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(x, y, 1.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            }
+
+            getHitbox() {
+                return {
+                    x: this.x + 5,
+                    y: this.y + 5,
+                    width: this.width - 10,
+                    height: this.height - 10
+                };
+            }
+
+            hit() {
+                if (!this.invincible) {
+                    this.lives--;
+                    this.invincible = true;
+                    this.invincibilityTimer = CONFIG.INVINCIBILITY_TIME;
+                    return true;
+                }
+                return false;
+            }
+        }
+
+        // ==================== OBSTACLE (Neon Enhanced) ====================
+        class Obstacle {
+            constructor(roadLeft, roadRight, speed) {
+                this.types = ['car', 'rock', 'oil'];
+                this.type = this.types[Math.floor(Math.random() * this.types.length)];
+
+                if (this.type === 'car') {
+                    this.width = 35;
+                    this.height = 55;
+                    this.color = Math.random() > 0.5 ? COLORS.sunsetOrange : COLORS.neonPurple;
+                } else if (this.type === 'rock') {
+                    this.width = 30;
+                    this.height = 25;
+                    this.color = '#7f8c8d';
+                } else {
+                    this.width = 40;
+                    this.height = 30;
+                    this.color = '#2c3e50';
+                }
+
+                const lane = Math.floor(Math.random() * CONFIG.LANE_COUNT);
+                const laneWidth = CONFIG.ROAD_WIDTH / CONFIG.LANE_COUNT;
+                const laneCenterX = roadLeft + (lane * laneWidth) + (laneWidth / 2);
+                this.x = laneCenterX - (this.width / 2);
+                this.y = -this.height - 50;
+                this.speed = speed * (this.type === 'car' ? (0.5 + Math.random() * 0.5) : 1);
+            }
+
+            update() {
+                this.y += this.speed;
+            }
+
+            draw(ctx) {
+                if (this.type === 'car') {
+                    // Shadow
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+                    ctx.beginPath();
+                    ctx.ellipse(this.x + this.width / 2, this.y + this.height + 2, this.width / 2 + 2, 6, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Car body with neon glow
+                    ctx.save();
+                    ctx.shadowBlur = 15;
+                    ctx.shadowColor = this.color;
+
+                    const bodyGradient = ctx.createLinearGradient(this.x, this.y, this.x + this.width, this.y);
+                    bodyGradient.addColorStop(0, '#1a0533');
+                    bodyGradient.addColorStop(0.5, this.color);
+                    bodyGradient.addColorStop(1, '#1a0533');
+
+                    ctx.fillStyle = bodyGradient;
+                    ctx.beginPath();
+                    ctx.roundRect(this.x, this.y + 5, this.width, this.height - 5, 5);
+                    ctx.fill();
+
+                    ctx.strokeStyle = this.color;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.roundRect(this.x, this.y + 5, this.width, this.height - 5, 5);
+                    ctx.stroke();
+                    ctx.restore();
+
+                    // Windshield
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                    ctx.beginPath();
+                    ctx.roundRect(this.x + 6, this.y + 10, this.width - 12, 14, 3);
+                    ctx.fill();
+
+                    // Rear window
+                    ctx.beginPath();
+                    ctx.roundRect(this.x + 6, this.y + this.height - 18, this.width - 12, 10, 2);
+                    ctx.fill();
+
+                    // Wheels
+                    ctx.fillStyle = '#0D0221';
+                    ctx.beginPath();
+                    ctx.arc(this.x + 4, this.y + 14, 6, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(this.x + this.width - 4, this.y + 14, 6, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(this.x + 4, this.y + this.height - 14, 6, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(this.x + this.width - 4, this.y + this.height - 14, 6, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Wheel rims
+                    ctx.save();
+                    ctx.shadowBlur = 5;
+                    ctx.shadowColor = '#fff';
+                    ctx.fillStyle = '#fff';
+                    ctx.beginPath();
+                    ctx.arc(this.x + 4, this.y + 14, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(this.x + this.width - 4, this.y + 14, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(this.x + 4, this.y + this.height - 14, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(this.x + this.width - 4, this.y + this.height - 14, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+
+                    // Taillights
+                    ctx.save();
+                    ctx.shadowBlur = 8;
+                    ctx.shadowColor = COLORS.hotPink;
+                    ctx.fillStyle = COLORS.hotPink;
+                    ctx.fillRect(this.x + 4, this.y + this.height - 6, 8, 4);
+                    ctx.fillRect(this.x + this.width - 12, this.y + this.height - 6, 8, 4);
+                    ctx.restore();
+
+                } else if (this.type === 'rock') {
+                    // Shadow
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+                    ctx.beginPath();
+                    ctx.ellipse(this.x + this.width / 2, this.y + this.height + 2, this.width / 2, 4, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Main rock with neon edge glow
+                    const gradient = ctx.createRadialGradient(
+                        this.x + this.width * 0.35, this.y + this.height * 0.35, 0,
+                        this.x + this.width / 2, this.y + this.height / 2, this.width
+                    );
+                    gradient.addColorStop(0, '#95a5a6');
+                    gradient.addColorStop(0.5, '#5d6d7e');
+                    gradient.addColorStop(1, '#2c3e50');
+                    ctx.fillStyle = gradient;
+
+                    ctx.beginPath();
+                    ctx.moveTo(this.x + this.width * 0.5, this.y);
+                    ctx.bezierCurveTo(this.x + this.width * 0.8, this.y + this.height * 0.2, this.x + this.width, this.y + this.height * 0.5, this.x + this.width, this.y + this.height * 0.7);
+                    ctx.bezierCurveTo(this.x + this.width * 0.9, this.y + this.height * 0.9, this.x + this.width * 0.7, this.y + this.height, this.x + this.width * 0.5, this.y + this.height);
+                    ctx.bezierCurveTo(this.x + this.width * 0.3, this.y + this.height, this.x + this.width * 0.1, this.y + this.height * 0.9, this.x, this.y + this.height * 0.7);
+                    ctx.bezierCurveTo(this.x, this.y + this.height * 0.5, this.x + this.width * 0.2, this.y + this.height * 0.2, this.x + this.width * 0.5, this.y);
+                    ctx.fill();
+
+                    // Neon edge glow
+                    ctx.save();
+                    ctx.shadowBlur = 10;
+                    ctx.shadowColor = COLORS.electricCyan;
+                    ctx.strokeStyle = COLORS.electricCyan;
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(this.x + this.width * 0.5, this.y);
+                    ctx.bezierCurveTo(this.x + this.width * 0.8, this.y + this.height * 0.2, this.x + this.width, this.y + this.height * 0.5, this.x + this.width, this.y + this.height * 0.7);
+                    ctx.bezierCurveTo(this.x + this.width * 0.9, this.y + this.height * 0.9, this.x + this.width * 0.7, this.y + this.height, this.x + this.width * 0.5, this.y + this.height);
+                    ctx.bezierCurveTo(this.x + this.width * 0.3, this.y + this.height, this.x + this.width * 0.1, this.y + this.height * 0.9, this.x, this.y + this.height * 0.7);
+                    ctx.bezierCurveTo(this.x, this.y + this.height * 0.5, this.x + this.width * 0.2, this.y + this.height * 0.2, this.x + this.width * 0.5, this.y);
+                    ctx.stroke();
+                    ctx.restore();
+
+                    // Highlight
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+                    ctx.beginPath();
+                    ctx.arc(this.x + this.width * 0.35, this.y + this.height * 0.35, 5, 0, Math.PI * 2);
+                    ctx.fill();
+
+                } else {
+                    // Oil spill with neon effect
+                    ctx.save();
+                    ctx.shadowBlur = 15;
+                    ctx.shadowColor = COLORS.electricCyan;
+
+                    ctx.fillStyle = '#0D0221';
+                    ctx.beginPath();
+                    ctx.ellipse(this.x + this.width / 2, this.y + this.height / 2, this.width / 2, this.height / 2.2, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.strokeStyle = COLORS.electricCyan;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.ellipse(this.x + this.width / 2, this.y + this.height / 2, this.width / 2, this.height / 2.2, 0, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+
+                    // Inner puddle
+                    ctx.fillStyle = 'rgba(0, 245, 255, 0.2)';
+                    ctx.beginPath();
+                    ctx.ellipse(this.x + this.width / 2 + 2, this.y + this.height / 2 - 2, this.width / 2.5, this.height / 3, 0.1, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Animated drips
+                    ctx.fillStyle = COLORS.electricCyan;
+                    for (let i = 0; i < 5; i++) {
+                        const angle = (i / 5) * Math.PI * 2;
+                        const dist = this.width / 2.5;
+                        const dripX = this.x + this.width / 2 + Math.cos(angle) * dist;
+                        const dripY = this.y + this.height / 2 + Math.sin(angle) * (this.height / 3);
+                        ctx.beginPath();
+                        ctx.arc(dripX, dripY, 3 + Math.sin(Date.now() / 200 + i) * 1, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    // Shine spots
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                    ctx.beginPath();
+                    ctx.ellipse(this.x + this.width / 2 - 5, this.y + this.height / 2 - 5, 6, 4, -0.3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            getHitbox() {
+                return {
+                    x: this.x + 3,
+                    y: this.y + 3,
+                    width: this.width - 6,
+                    height: this.height - 6
+                };
+            }
+
+            isOffScreen() {
+                return this.y > CONFIG.CANVAS_HEIGHT;
+            }
+        }
+
+        // ==================== MAIN GAME CLASS ====================
+        class Game {
+            constructor() {
+                this.state = 'START';
+                this.score = 0;
+                this.highScore = parseInt(localStorage.getItem('roadRacerHighScore')) || 0;
+                this.speed = CONFIG.INITIAL_SPEED;
+                this.player = null;
+                this.obstacles = [];
+                this.particles = [];
+                this.keys = { left: false, right: false };
+                this.roadOffset = 0;
+                this.screenShake = 0;
+                this.spawnTimer = 0;
+                this.closeCallAlreadyAwarded = [];
+                this.sunsetOffset = 0;
+
+                this.setupEventListeners();
+                this.updateHighScoreDisplay();
+                this.resizeCanvas();
+
+                window.addEventListener('resize', () => this.resizeCanvas());
+            }
+
+            resizeCanvas() {
+                const maxWidth = Math.min(window.innerWidth - 20, 500);
+                const maxHeight = Math.min(window.innerHeight - 150, 700);
+                const aspectRatio = CONFIG.CANVAS_WIDTH / CONFIG.CANVAS_HEIGHT;
+
+                let newWidth = maxWidth;
+                let newHeight = newWidth / aspectRatio;
+
+                if (newHeight > maxHeight) {
+                    newHeight = maxHeight;
+                    newWidth = newHeight * aspectRatio;
+                }
+
+                canvas.style.width = newWidth + 'px';
+                canvas.style.height = newHeight + 'px';
+            }
+
+            setupEventListeners() {
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                        if (this.player && this.state === 'PLAYING') {
+                            this.player.moveLeft();
+                        }
+                    }
+                    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                        if (this.player && this.state === 'PLAYING') {
+                            this.player.moveRight();
+                        }
+                    }
+                    if (e.key === 'p' || e.key === 'P') {
+                        this.togglePause();
+                    }
+                });
+
+                const touchLeft = document.getElementById('touchLeft');
+                const touchRight = document.getElementById('touchRight');
+
+                touchLeft.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    if (this.player && this.state === 'PLAYING') {
+                        this.player.moveLeft();
+                    }
+                });
+
+                touchRight.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    if (this.player && this.state === 'PLAYING') {
+                        this.player.moveRight();
+                    }
+                });
+
+                document.getElementById('btnLeft').addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    if (this.player && this.state === 'PLAYING') {
+                        this.player.moveLeft();
+                    }
+                });
+
+                document.getElementById('btnRight').addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    if (this.player && this.state === 'PLAYING') {
+                        this.player.moveRight();
+                    }
+                });
+
+                let touchStartX = 0;
+                let touchStartY = 0;
+
+                canvas.addEventListener('touchstart', (e) => {
+                    touchStartX = e.touches[0].clientX;
+                    touchStartY = e.touches[0].clientY;
+                }, { passive: true });
+
+                canvas.addEventListener('touchend', (e) => {
+                    if (this.state !== 'PLAYING' || !this.player) return;
+
+                    const touchEndX = e.changedTouches[0].clientX;
+                    const touchEndY = e.changedTouches[0].clientY;
+
+                    const deltaX = touchEndX - touchStartX;
+                    const deltaY = touchEndY - touchStartY;
+
+                    if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 30) {
+                        if (deltaX > 0) {
+                            this.player.moveRight();
+                        } else {
+                            this.player.moveLeft();
+                        }
+                    }
+                }, { passive: true });
+
+                document.getElementById('startBtn').addEventListener('click', () => this.start());
+                document.getElementById('restartBtn').addEventListener('click', () => this.start());
+                document.getElementById('resumeBtn').addEventListener('click', () => this.togglePause());
+                document.getElementById('quitBtn').addEventListener('click', () => this.quit());
+                document.getElementById('pauseBtn').addEventListener('click', () => this.togglePause());
+
+                const muteBtn = document.getElementById('muteBtn');
+                muteBtn.addEventListener('click', () => {
+                    soundEnabled = !soundEnabled;
+                    muteBtn.textContent = soundEnabled ? '🔊 Sound' : '🔇 Muted';
+                });
+            }
+
+            start() {
+                initAudio();
+                this.state = 'PLAYING';
+                this.score = 0;
+                this.speed = CONFIG.INITIAL_SPEED;
+                this.player = new Player();
+                this.obstacles = [];
+                this.particles = [];
+                this.closeCallAlreadyAwarded = [];
+                this.screenShake = 0;
+                this.spawnTimer = 0;
+
+                document.getElementById('startScreen').classList.add('hidden');
+                document.getElementById('gameOverScreen').classList.add('hidden');
+                document.getElementById('pauseScreen').classList.add('hidden');
+                document.getElementById('hud').classList.remove('hidden');
+
+                this.updateLivesDisplay();
+                this.updateScoreDisplay();
+            }
+
+            togglePause() {
+                if (this.state === 'PLAYING') {
+                    this.state = 'PAUSED';
+                    document.getElementById('pauseScreen').classList.remove('hidden');
+                } else if (this.state === 'PAUSED') {
+                    this.state = 'PLAYING';
+                    document.getElementById('pauseScreen').classList.add('hidden');
+                }
+            }
+
+            quit() {
+                this.state = 'START';
+                document.getElementById('pauseScreen').classList.add('hidden');
+                document.getElementById('gameOverScreen').classList.add('hidden');
+                document.getElementById('hud').classList.add('hidden');
+                document.getElementById('startScreen').classList.remove('hidden');
+            }
+
+            gameOver() {
+                this.state = 'GAMEOVER';
+                playSound('gameOver');
+
+                if (this.score > this.highScore) {
+                    this.highScore = this.score;
+                    localStorage.setItem('roadRacerHighScore', this.highScore);
+                    this.updateHighScoreDisplay();
+                }
+
+                document.getElementById('finalScore').textContent = this.score;
+                document.getElementById('finalHighScore').textContent = this.highScore;
+                document.getElementById('gameOverScreen').classList.remove('hidden');
+
+                const messages = {
+                    0: "Great effort! Try again!",
+                    500: "Nice job! You're getting better!",
+                    1000: "Awesome! You're a pro!",
+                    2000: "Incredible! You're a champion!",
+                    5000: "LEGENDARY! 🏆"
+                };
+
+                let message = messages[0];
+                for (const threshold in messages) {
+                    if (this.score >= parseInt(threshold)) {
+                        message = messages[threshold];
+                    }
+                }
+                document.getElementById('gameMessage').textContent = message;
+                document.getElementById('gameMessage').classList.add('encouraging');
+            }
+
+            update() {
+                if (this.state !== 'PLAYING') return;
+
+                const targetSpeed = CONFIG.INITIAL_SPEED + Math.floor(this.score / CONFIG.SPEED_INCREMENT);
+                this.speed = Math.min(targetSpeed, CONFIG.MAX_SPEED);
+
+                const roadLeft = (CONFIG.CANVAS_WIDTH - CONFIG.ROAD_WIDTH) / 2;
+                const roadRight = roadLeft + CONFIG.ROAD_WIDTH;
+
+                this.roadOffset += this.speed * CONFIG.ROAD_MARKING_SPEED;
+                if (this.roadOffset >= 80) {
+                    this.roadOffset = 0;
+                }
+
+                this.sunsetOffset += 0.5;
+
+                this.player.update(this.keys, roadLeft, roadRight);
+
+                this.spawnTimer++;
+                const spawnRate = Math.max(CONFIG.MIN_SPAWN_RATE, CONFIG.OBSTACLE_SPAWN_RATE - Math.floor(this.speed / 2));
+                if (this.spawnTimer >= spawnRate) {
+                    this.obstacles.push(new Obstacle(roadLeft, roadRight, this.speed));
+                    this.spawnTimer = 0;
+                    this.closeCallAlreadyAwarded = [];
+                }
+
+                const playerHitbox = this.player.getHitbox();
+
+                for (let i = this.obstacles.length - 1; i >= 0; i--) {
+                    const obstacle = this.obstacles[i];
+                    obstacle.update();
+
+                    if (!this.closeCallAlreadyAwarded.includes(i)) {
+                        const obstacleCenterY = obstacle.y + obstacle.height / 2;
+                        const playerCenterY = this.player.y + this.player.height / 2;
+                        const distanceY = Math.abs(obstacleCenterY - playerCenterY);
+
+                        if (distanceY < CONFIG.CLOSE_CALL_DISTANCE && distanceY > 30) {
+                            const playerCenterX = this.player.x + this.player.width / 2;
+                            const obstacleCenterX = obstacle.x + obstacle.width / 2;
+                            const distanceX = Math.abs(playerCenterX - obstacleCenterX);
+
+                            if (distanceX < CONFIG.PLAYER_WIDTH * 1.5 && distanceX > CONFIG.PLAYER_WIDTH * 0.5) {
+                                this.score += CONFIG.CLOSE_CALL_BONUS;
+                                this.closeCallAlreadyAwarded.push(i);
+                                playSound('bonus');
+
+                                const particleTypes = ['star', 'spark', 'glow'];
+                                for (let j = 0; j < 8; j++) {
+                                    const type = particleTypes[Math.floor(Math.random() * particleTypes.length)];
+                                    this.particles.push(new Particle(
+                                        this.player.x + this.player.width / 2,
+                                        this.player.y,
+                                        COLORS.brightYellow,
+                                        (Math.random() - 0.5) * 6,
+                                        -Math.random() * 4 - 2,
+                                        type
+                                    ));
+                                }
+                            }
+                        }
+                    }
+
+                    const obstacleHitbox = obstacle.getHitbox();
+                    if (this.checkCollision(playerHitbox, obstacleHitbox)) {
+                        if (this.player.hit()) {
+                            playSound('hit');
+                            this.screenShake = 10;
+                            this.updateLivesDisplay();
+
+                            const explosionColors = [COLORS.hotPink, COLORS.sunsetOrange, COLORS.brightYellow, COLORS.neonPurple];
+                            const explosionTypes = ['spark', 'glow', 'circle'];
+                            for (let j = 0; j < 25; j++) {
+                                const type = explosionTypes[Math.floor(Math.random() * explosionTypes.length)];
+                                this.particles.push(new Particle(
+                                    this.player.x + this.player.width / 2,
+                                    this.player.y + this.player.height / 2,
+                                    explosionColors[Math.floor(Math.random() * explosionColors.length)],
+                                    (Math.random() - 0.5) * 12,
+                                    (Math.random() - 0.5) * 12 - 2,
+                                    type
+                                ));
+                            }
+
+                            if (this.player.lives <= 0) {
+                                this.gameOver();
+                                return;
+                            }
+
+                            break;
+                        }
+                    }
+
+                    if (obstacle.isOffScreen()) {
+                        this.obstacles.splice(i, 1);
+                    }
+                }
+
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    this.particles[i].update();
+                    if (this.particles[i].life <= 0) {
+                        this.particles.splice(i, 1);
+                    }
+                }
+
+                if (this.screenShake > 0) {
+                    this.screenShake *= 0.9;
+                }
+
+                this.score += CONFIG.POINTS_PER_FRAME;
+                this.updateScoreDisplay();
+            }
+
+            checkCollision(a, b) {
+                return a.x < b.x + b.width &&
+                       a.x + a.width > b.x &&
+                       a.y < b.y + b.height &&
+                       a.y + a.height > b.y;
+            }
+
+            draw() {
+                ctx.save();
+
+                // Neon sunset sky gradient
+                this.sunsetOffset = (this.sunsetOffset || 0) + 0.5;
+                const skyGradient = ctx.createLinearGradient(0, 0, 0, CONFIG.CANVAS_HEIGHT);
+                const sunsetShift = Math.sin(this.sunsetOffset * 0.01) * 0.1;
+
+                skyGradient.addColorStop(0, `rgba(13, 2, 33, 1)`);
+                skyGradient.addColorStop(0.3, `rgba(26, 5, 51, 1)`);
+                skyGradient.addColorStop(0.5 + sunsetShift, `rgba(185, 103, 255, 0.6)`);
+                skyGradient.addColorStop(0.7 + sunsetShift, `rgba(255, 46, 147, 0.5)`);
+                skyGradient.addColorStop(0.85 + sunsetShift, `rgba(255, 107, 53, 0.4)`);
+                skyGradient.addColorStop(1, `rgba(255, 228, 0, 0.3)`);
+
+                ctx.fillStyle = skyGradient;
+                ctx.fillRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
+
+                // Animated sun with glow
+                const sunY = 100 + Math.sin(this.sunsetOffset * 0.005) * 10;
+                const sunGradient = ctx.createRadialGradient(CONFIG.CANVAS_WIDTH / 2, sunY, 0, CONFIG.CANVAS_WIDTH / 2, sunY, 60);
+                sunGradient.addColorStop(0, 'rgba(255, 228, 0, 0.8)');
+                sunGradient.addColorStop(0.3, 'rgba(255, 107, 53, 0.5)');
+                sunGradient.addColorStop(0.6, 'rgba(255, 46, 147, 0.3)');
+                sunGradient.addColorStop(1, 'transparent');
+
+                ctx.fillStyle = sunGradient;
+                ctx.beginPath();
+                ctx.arc(CONFIG.CANVAS_WIDTH / 2, sunY, 60, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Draw neon clouds
+                this.drawClouds(ctx);
+
+                const roadLeft = (CONFIG.CANVAS_WIDTH - CONFIG.ROAD_WIDTH) / 2;
+                const roadRight = roadLeft + CONFIG.ROAD_WIDTH;
+
+                // Neon grass with texture
+                this.drawGrass(ctx, 0, 0, roadLeft, CONFIG.CANVAS_HEIGHT);
+                this.drawGrass(ctx, roadRight, 0, CONFIG.CANVAS_WIDTH - roadRight, CONFIG.CANVAS_HEIGHT);
+
+                // Draw parallax trees
+                this.drawTrees(ctx, roadLeft, roadRight);
+
+                // Road surface with neon gradient
+                const roadGradient = ctx.createLinearGradient(roadLeft, 0, roadRight, 0);
+                roadGradient.addColorStop(0, '#0D0221');
+                roadGradient.addColorStop(0.1, '#1a0533');
+                roadGradient.addColorStop(0.9, '#1a0533');
+                roadGradient.addColorStop(1, '#0D0221');
+                ctx.fillStyle = roadGradient;
+                ctx.fillRect(roadLeft, 0, CONFIG.ROAD_WIDTH, CONFIG.CANVAS_HEIGHT);
+
+                // Road wear marks
+                ctx.strokeStyle = 'rgba(0, 245, 255, 0.05)';
+                ctx.lineWidth = 2;
+                for (let i = 0; i < 8; i++) {
+                    const y = (this.roadOffset * 0.5 + i * 80) % (CONFIG.CANVAS_HEIGHT + 40) - 20;
+                    ctx.beginPath();
+                    ctx.moveTo(roadLeft + 15, y);
+                    ctx.lineTo(roadLeft + 50, y + 15);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(roadRight - 15, y);
+                    ctx.lineTo(roadRight - 50, y + 15);
+                    ctx.stroke();
+                }
+
+                // Neon road edges
+                const curbColors = [COLORS.hotPink, COLORS.electricCyan];
+                const curbSize = 8;
+                for (let y = -curbSize * 2; y < CONFIG.CANVAS_HEIGHT; y += curbSize * 2) {
+                    const offset = (y + this.roadOffset) % (curbSize * 4);
+                    const colorIndex = Math.floor((offset + this.roadOffset) / (curbSize * 2)) % 2;
+
+                    ctx.save();
+                    ctx.shadowBlur = 8;
+                    ctx.shadowColor = curbColors[colorIndex];
+                    ctx.fillStyle = curbColors[colorIndex];
+                    ctx.fillRect(roadLeft - curbSize, y + offset, curbSize, curbSize);
+                    ctx.fillRect(roadRight, y + offset, curbSize, curbSize);
+                    ctx.restore();
+                }
+
+                // Inner edge lines with glow
+                ctx.save();
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = COLORS.brightYellow;
+                ctx.fillStyle = COLORS.brightYellow;
+                ctx.fillRect(roadLeft - 2, 0, 2, CONFIG.CANVAS_HEIGHT);
+                ctx.fillRect(roadRight, 0, 2, CONFIG.CANVAS_HEIGHT);
+                ctx.restore();
+
+                // Enhanced neon lane markings
+                const laneWidth = CONFIG.ROAD_WIDTH / CONFIG.LANE_COUNT;
+                for (let i = 1; i < CONFIG.LANE_COUNT; i++) {
+                    const x = roadLeft + laneWidth * i;
+                    for (let y = -40; y < CONFIG.CANVAS_HEIGHT; y += 80) {
+                        const offset = (y + this.roadOffset) % 80;
+
+                        ctx.save();
+                        ctx.shadowBlur = 8;
+                        ctx.shadowColor = COLORS.brightYellow;
+
+                        ctx.fillStyle = '#d4ac0d';
+                        ctx.fillRect(x - 12, y + offset, 12, 5);
+
+                        ctx.fillStyle = COLORS.brightYellow;
+                        ctx.fillRect(x, y + offset, 12, 5);
+                        ctx.restore();
+                    }
+                }
+
+                // Draw obstacles
+                for (const obstacle of this.obstacles) {
+                    obstacle.draw(ctx);
+                }
+
+                // Draw player
+                if (this.player) {
+                    this.player.draw(ctx);
+                }
+
+                // Draw particles
+                for (const particle of this.particles) {
+                    particle.draw(ctx);
+                }
+
+                ctx.restore();
+            }
+
+            drawGrass(ctx, x, y, width, height) {
+                const colors = [COLORS.neonPurple + '40', COLORS.bgViolet, COLORS.bgMagenta, COLORS.neonPurple + '30'];
+                const stripeHeight = 8;
+
+                for (let i = 0; i < height; i += stripeHeight) {
+                    const colorIndex = (Math.floor(i / stripeHeight) + Math.floor(this.roadOffset / 10)) % colors.length;
+                    ctx.fillStyle = colors[colorIndex];
+                    ctx.fillRect(x, y + i, width, stripeHeight);
+                }
+
+                ctx.strokeStyle = 'rgba(0, 245, 255, 0.1)';
+                ctx.lineWidth = 1;
+                for (let i = 0; i < 20; i++) {
+                    const gx = x + Math.random() * width;
+                    const gy = y + Math.random() * height;
+                    ctx.beginPath();
+                    ctx.moveTo(gx, gy);
+                    ctx.lineTo(gx + (Math.random() - 0.5) * 8, gy - 5 - Math.random() * 5);
+                    ctx.stroke();
+                }
+            }
+
+            drawTrees(ctx, roadLeft, roadRight) {
+                const treeSpacing = 120;
+                const treeOffset = this.roadOffset * 0.3;
+
+                for (let i = 0; i < 6; i++) {
+                    const y = (i * treeSpacing - treeOffset) % (CONFIG.CANVAS_HEIGHT + 60) - 30;
+                    const x = 25 + (i * 37) % (roadLeft - 40);
+                    this.drawTree(ctx, x, y, 0.8 + Math.sin(i) * 0.2);
+                }
+
+                for (let i = 0; i < 6; i++) {
+                    const y = (i * treeSpacing - treeOffset + 60) % (CONFIG.CANVAS_HEIGHT + 60) - 30;
+                    const x = roadRight + 20 + (i * 43) % (roadLeft - 40);
+                    this.drawTree(ctx, x, y, 0.7 + Math.cos(i) * 0.25);
+                }
+            }
+
+            drawTree(ctx, x, y, scale) {
+                const trunkWidth = 8 * scale;
+                const trunkHeight = 20 * scale;
+                const foliageSize = 25 * scale;
+
+                ctx.fillStyle = '#1a0533';
+                ctx.fillRect(x - trunkWidth / 2, y, trunkWidth, trunkHeight);
+
+                ctx.save();
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = COLORS.neonPurple;
+                ctx.fillStyle = COLORS.neonPurple + '80';
+                ctx.beginPath();
+                ctx.arc(x, y - 5, foliageSize * 0.7, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = COLORS.hotPink + '60';
+                ctx.beginPath();
+                ctx.arc(x - foliageSize * 0.3, y + 5, foliageSize * 0.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(x + foliageSize * 0.3, y + 5, foliageSize * 0.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+                ctx.beginPath();
+                ctx.arc(x - foliageSize * 0.15, y, foliageSize * 0.25, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            drawClouds(ctx) {
+                const clouds = [
+                    { x: 50, y: 40, scale: 1 },
+                    { x: 200, y: 60, scale: 0.7 },
+                    { x: 320, y: 35, scale: 0.85 },
+                    { x: 380, y: 80, scale: 0.6 }
+                ];
+
+                const cloudOffset = this.roadOffset * 0.1;
+
+                for (const cloud of clouds) {
+                    const cx = (cloud.x + cloudOffset) % (CONFIG.CANVAS_WIDTH + 100) - 50;
+                    const cy = cloud.y;
+                    const s = cloud.scale;
+
+                    ctx.save();
+                    ctx.shadowBlur = 15;
+                    ctx.shadowColor = COLORS.electricCyan;
+                    ctx.fillStyle = 'rgba(0, 245, 255, 0.15)';
+
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, 18 * s, 0, Math.PI * 2);
+                    ctx.arc(cx + 15 * s, cy, 22 * s, 0, Math.PI * 2);
+                    ctx.arc(cx + 35 * s, cy, 18 * s, 0, Math.PI * 2);
+                    ctx.arc(cx + 20 * s, cy - 12 * s, 16 * s, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+
+            updateLivesDisplay() {
+                if (!this.player) return;
+
+                const livesDisplay = document.getElementById('livesDisplay');
+
+                while (livesDisplay.firstChild) {
+                    livesDisplay.removeChild(livesDisplay.firstChild);
+                }
+
+                for (let i = 0; i < CONFIG.LIVES; i++) {
+                    const heart = document.createElement('span');
+                    heart.className = 'life-icon';
+                    heart.textContent = '❤️';
+
+                    if (i >= this.player.lives) {
+                        heart.classList.add('lost');
+                    }
+
+                    livesDisplay.appendChild(heart);
+                }
+
+                livesDisplay.offsetHeight;
+            }
+
+            updateScoreDisplay() {
+                document.getElementById('scoreDisplay').textContent = this.score;
+            }
+
+            updateHighScoreDisplay() {
+                document.getElementById('highScoreDisplay').textContent = this.highScore;
+            }
+
+            loop() {
+                this.update();
+                this.draw();
+                requestAnimationFrame(() => this.loop());
+            }
+        }
+
+        const game = new Game();
+        game.loop();
+    </script>
+</body>
+</html>
